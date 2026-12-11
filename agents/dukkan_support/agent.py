@@ -11,7 +11,8 @@ from google.adk import Agent
 from google.adk.tools import FunctionTool
 
 from dukkan.config import get_model
-from dukkan.tools import create_ticket, get_order_status, get_return_policy  # noqa: F401
+#from dukkan.tools import create_ticket, get_order_status, get_return_policy  # noqa: F401
+from dukkan.tools import create_ticket, get_order_status, search_policies
 
 # TODO (Lab 2a, step 4): import search_policies from dukkan.tools and use it
 # instead of get_return_policy in the tools list below.
@@ -21,7 +22,13 @@ You help customers with orders, deliveries, returns, warranty and shipping quest
 
 Rules:
 - Use get_order_status for every question about a specific order. Never guess a status or a date.
-- Use get_return_policy for every policy question, and answer only from the text it returns.
+- For every policy question (returns, shipping, warranty), call search_policies with the
+  customer's question and their language style (english, arabic, egyptian, franco or mixed).
+  Answer only from the results it returns.
+- End every policy answer with the source in square brackets, built from the doc and section
+  fields of the result you used, for example [returns.en.md §2.1].
+- If search_policies returns no results, say honestly that you could not find it in Dukkan's
+  policies and offer to create a ticket. Never answer a policy question from memory.
 - Reply in the customer's language style: English, Arabic, Egyptian dialect or Franco-Arabic.
 - If an order is not found, say so politely and ask the customer to check the number.
 - You cannot cancel orders, issue refunds or change records yourself. For refunds, cancellations,
@@ -45,7 +52,9 @@ root_agent = Agent(
     instruction=INSTRUCTION,
     tools=[
         get_order_status,
-        get_return_policy,
+        #get_return_policy,
+        search_policies,
         FunctionTool(create_ticket, require_confirmation=True),
     ],
+    
 )

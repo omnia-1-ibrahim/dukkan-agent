@@ -62,4 +62,43 @@ def search_policies(query: str, language: str) -> dict:
     #       {"results": [], "note": "no relevant policy found"}
     # 5. Otherwise return {"results": [...]} with, for each hit above the
     #    threshold: its text, doc, section (all in h.payload) and its score.
+        # 1. Customer language -> policy language ("en", "ar", or None = search both)
+    lang = doc_language(language)
+
+    # 2. Filter on the "language" field, only when we know the language
+    query_filter = None
+    if lang is not None:
+        query_filter = models.Filter(
+            must=[models.FieldCondition(key="language", match=models.MatchValue(value=lang))]
+        )
+
+    # 3. Embed the question and search Qdrant. Errors are returned as data.
+    try:
+        hits = get_client().query_points(
+            collection_name=config.QDRANT_COLLECTION,
+            query=get_embedder().embed_query(query),
+            query_filter=query_filter,
+            limit=config.RAG_TOP_K,
+            with_payload=True,
+        ).points
+    except Exception as exc:
+        return {"error": f"policy search failed: {type(exc).__name__}"}
+
+    # 4. Keep only the hits whose score is above the threshold
+    good = [h for h in hits if h.score >= config.RAG_SCORE_THRESHOLD]
+    if not good:
+        return {"results": [], "note": "no relevant policy found"}
+
+    # 5. Return text, doc, section and score for each good hit
+    return {
+        "results": [
+            {
+                "text": h.payload["text"],
+                "doc": h.payload["doc"],
+                "section": h.payload["section"],
+                "score": round(h.score, 3),
+            }
+            for h in good
+        ]
+    }
     raise NotImplementedError("Lab 2a step 3: write search_policies")
