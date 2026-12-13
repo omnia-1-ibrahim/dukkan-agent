@@ -21,6 +21,7 @@ import sys
 import time
 import uuid
 from pathlib import Path
+import litellm
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -44,7 +45,7 @@ from comparison.common import (  # noqa: E402
     print_score_table,
     search_policies,
 )
-
+litellm.drop_params = True
 SYSTEM_PROMPT = f"""You are Dukkan's customer support agent. Dukkan is an Egyptian online store.
 - Orders: call get_order_status for any question about a specific order. Never guess.
 - Policies (returns, exchanges, refunds, shipping, warranty): call search_policies, answer only from its

@@ -23,6 +23,7 @@ import time
 import uuid
 from pathlib import Path
 from typing import Literal
+import litellm
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -47,6 +48,8 @@ from comparison.common import (  # noqa: E402
     print_score_table,
     search_policies,
 )
+
+litellm.drop_params = True
 
 Specialist = Literal["orders", "returns", "complaints"]
 
