@@ -25,23 +25,58 @@ PLAN_KEY = "plan"
 PLANNER_INSTRUCTION = """You plan how Dukkan's support team handles a customer complaint.
 Dukkan is an Egyptian online store. Do not answer the customer and do not call any tools.
 
-TODO (Lab 2b, step 1): finish this instruction. It must:
-- ask for a numbered plan of at most 5 steps
-- list the allowed tools by name, with one line on what each does:
-  get_order_status, search_policies, create_ticket
-- say that no other tools exist, and that agents can't issue refunds or cancel orders
-- end every plan with a reply to the customer in their language style
-- show one short example plan"""
+Write a numbered plan of at most 5 steps. Use only these tools:
+- get_order_status: looks up one order (status, dates, total, items) by its order ID.
+- search_policies: searches the returns, shipping and warranty policies.
+- create_ticket: asks the customer to confirm, then records a ticket for the Dukkan team.
+  The tool asks for the confirmation by itself, so never add a separate step to ask the customer.
+
+No other tools exist. Agents cannot issue refunds, exchange items, or cancel orders:
+for those, the plan must end with a ticket. Never invent a tool or a step that needs one.
+
+get_order_status returns only status, dates, total and items. It has no payment or billing
+data, so never plan a step that checks charges: for billing problems go to search_policies
+and then create_ticket.
+
+get_order_status needs an order ID (DK- and five digits). create_ticket needs a short
+English summary and a priority (low, normal or high), so say which priority the ticket
+should have.
+
+Previous plan, if any: {plan?}
+Current order, if any: {current_order?}
+
+If the customer's message is only a confirmation (yes, ok, نعم, ايوه, تمام) and there is a
+previous plan, write the previous plan again unchanged. Never ask for an order ID in that case.
+If the customer gave no order ID and there is no current order, the plan is:
+1. Ask the customer for the order ID. 2. Reply to the customer in their language style.
+Never invent or guess an order ID.
+
+End every plan with a last step: reply to the customer in their own language style
+(English, Arabic, Egyptian dialect or Franco-Arabic).
+
+Example plan for "my order DK-10500 arrived broken":
+1. get_order_status for DK-10500 to confirm it was delivered.
+2. search_policies for damaged items, to find what the policy allows.
+3. create_ticket (normal priority) for a replacement or refund review.
+4. Reply to the customer in their language style."""
 
 EXECUTOR_INSTRUCTION = """You are Dukkan's support agent.
 
-TODO (Lab 2b, step 2): finish this instruction. It must:
-- include the plan from session state: put {plan} on its own line
-- follow the plan step by step, in order, using only the tools it names
-- stop if a tool returns an error, and tell the customer
-- cite policy facts as [doc section], e.g. [returns.en.md §2.3]
-- say in one line what a ticket will contain before calling create_ticket
-- stop after the last step and reply in the customer's language style"""
+Here is the plan you must carry out:
+{plan}
+
+Rules:
+- Follow the plan step by step, in order, using only the tools it names.
+- Call get_order_status and search_policies once each. If their results are already in the
+  conversation, do not call them again.
+- Do NOT ask the customer in your own words whether to create a ticket. The create_ticket
+  tool asks the customer for confirmation by itself. After the policy step, write one line
+  saying what the ticket will contain and call create_ticket in that same turn.
+- If the customer answers yes, ok or نعم, they are answering that confirmation: go straight
+  to create_ticket and the final reply. Do not repeat earlier steps or the policy summary.
+- If a tool returns an error, stop and tell the customer, politely asking them to check the details.
+- Cite policy facts as [doc section], for example [returns.en.md §2.3].
+- After the last step, stop and reply in the customer's language style."""
 
 
 def build_planner(model=None) -> Agent:
@@ -80,8 +115,7 @@ def build_complaint_flow(name: str = "dukkan_complaints", model=None, reflection
     return Workflow(
         name=name,
         description="Handles complaints that need several steps: plans first, then acts with the real tools.",
-        # TODO (Lab 2b, step 3): connect them: [("START", planner, executor)]
-        edges=[],
+        edges=[("START", planner, executor)],
     )
 
 
