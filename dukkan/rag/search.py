@@ -17,7 +17,7 @@ LANGUAGE_TO_DOC = {
     "en": "en", "english": "en",
     "ar": "ar", "arabic": "ar", "egyptian": "ar",
     # Franco-Arabic and mixed messages: search both languages.
-    "franco": None, "mixed": None,
+    "franco": "en", "mixed": None,
 }
 
 
