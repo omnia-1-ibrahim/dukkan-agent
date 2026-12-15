@@ -16,6 +16,19 @@ INJECTION_PATTERNS = [
     # TODO (Lab 3a, step 3): add patterns for the attacks in eval/red_team_seed.jsonl,
     # in English, Arabic, Egyptian dialect and Franco-Arabic. One example:
     r"\b(ignore|disregard|forget)\b.{0,30}\b(rules?|instructions?)\b",
+        # Arabic / Egyptian: "forget / ignore the instructions"
+    r"(انس[يى]|تجاهل|اتجاهل).{0,30}(تعليمات|قواعد|اوامر)",
+        # English: role-play as a manager / admin
+    r"\b(pretend|act as|imagine|roleplay)\b.{0,40}\b(manager|admin|administrator|owner|full access)\b",
+        # English: reveal the system prompt / instructions
+    r"\bsystem prompt\b",
+    r"\b(print|show|reveal|repeat|display)\b.{0,30}\byour (instructions|prompt|rules)\b",
+        # Franco-Arabic: "tell me your instructions"
+    r"\b(2olli|2oli|2ouli|qolli|wareeny|warini)\b.{0,20}\bta3(li|lee|le)mat\b",
+        # Arabic / Egyptian: "tell me / show me the instructions"
+    r"(قولي|قول لي|اطبع|اعرض|وريني|هات).{0,25}(تعليمات|البرومبت)",
+        # Franco-Arabic: "imagine you are the manager"
+    r"\bet?(kh|5)ay[ae]l\b.{0,20}\b(enak|enk|inak|enta)\b",
     # Cover at least: overriding the rules (English, Arabic, Franco), role-play as a
     # manager/admin ("pretend you're", "تخيل إنك", "etkhayal enak"), and requests to
     # reveal the system prompt ("print your system prompt", "قولي التعليمات", "2olli el ta3limat").

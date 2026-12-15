@@ -117,4 +117,6 @@ def build_coordinator(model=None, specialist_model=None) -> Agent:
 
 
 # Lab 3a: input check, output redaction and the demo login on every agent in the team.
+from dukkan.guardrails import attach_guardrails
+
 root_agent = attach_guardrails(build_coordinator())
