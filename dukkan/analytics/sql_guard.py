@@ -24,13 +24,23 @@ class QueryRejected(ValueError):
 def check_query(query: str, limit: int | None = None) -> str:
     """Return the SQL that will run (with a LIMIT), or raise QueryRejected with a reason."""
     limit = limit or config.SQL_ROW_LIMIT
-    # TODO (Lab 3c, step 2):
-    # 1. statements = sqlglot.parse(query, read="sqlite"); a ParseError -> QueryRejected
-    # 2. exactly one statement, else QueryRejected
-    # 3. it must be exp.Select (or exp.Union of selects); anything else -> QueryRejected
-    #    also reject if any node inside is exp.Insert/Update/Delete/Drop/Create/Alter/Command/Pragma
-    # 4. tables = {t.name.lower() for t in stmt.find_all(exp.Table)} minus the names of CTEs
-    #    (stmt.find_all(exp.CTE)); any table outside ALLOWED_TABLES -> QueryRejected
-    # 5. if there's no LIMIT, add one: stmt = stmt.limit(limit)
-    # 6. return stmt.sql(dialect="sqlite")
-    raise NotImplementedError("Lab 3c step 2")
+    try:
+        statements = [s for s in sqlglot.parse(query, read="sqlite") if s is not None]
+    except sqlglot.errors.ParseError as e:
+        raise QueryRejected(f"could not parse the query: {e}")
+    if len(statements) != 1:
+        raise QueryRejected("exactly one statement is allowed")
+    stmt = statements[0]
+    if not isinstance(stmt, (exp.Select, exp.Union)):
+        raise QueryRejected("only SELECT queries are allowed")
+    forbidden = (exp.Insert, exp.Update, exp.Delete, exp.Drop, exp.Create, exp.Alter, exp.Command, exp.Pragma)
+    if any(stmt.find_all(*forbidden)):
+        raise QueryRejected("this query contains a statement that changes data or settings")
+    cte_names = {c.alias_or_name.lower() for c in stmt.find_all(exp.CTE)}
+    tables = {t.name.lower() for t in stmt.find_all(exp.Table)} - cte_names
+    bad = tables - ALLOWED_TABLES
+    if bad:
+        raise QueryRejected(f"table not allowed: {', '.join(sorted(bad))}")
+    if not stmt.args.get("limit"):
+        stmt = stmt.limit(limit)
+    return stmt.sql(dialect="sqlite")
