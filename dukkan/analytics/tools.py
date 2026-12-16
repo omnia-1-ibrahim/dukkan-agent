@@ -42,7 +42,17 @@ def run_sql(query: str) -> dict:
     finally:
         con.close()
 
-
+def check_delivery_dates() -> dict:
+    """Data-quality check: deliveries dated before their order was placed."""
+    sql = (
+        "SELECT d.order_id, o.placed_date, d.delivered_date "
+        "FROM deliveries d JOIN orders o ON o.order_id = d.order_id "
+        "WHERE date(d.delivered_date) < date(o.placed_date)"
+    )
+    result = run_sql(sql)
+    if "error" in result:
+        return result
+    return {"count": result["row_count"], "rows": result["rows"], "sql": result["sql"]}
 CHART_CODE = {
     "bar": "xs=[str(r[0]) for r in data]; ys=[r[1] for r in data]\nfig, ax = plt.subplots(figsize=(7,4)); ax.bar(xs, ys, color='#4A4D4E')\nax.spines[['top','right']].set_visible(False); plt.xticks(rotation=20, ha='right')",
     "barh": "xs=[str(r[0]) for r in data]; ys=[r[1] for r in data]\nfig, ax = plt.subplots(figsize=(7,4)); ax.barh(xs, ys, color='#4A4D4E')\nax.spines[['top','right']].set_visible(False)",
